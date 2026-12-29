@@ -1055,33 +1055,68 @@
 
   /* ===== Print / PDF Export (A4) ===== */
   @media print {
-    @page { size: A4 portrait; margin: 10mm; }
-    body { background: #fff !important; font-size: 9.5pt; }
+    @page { size: A4 portrait; margin: 9mm; }
+    body { background: #fff !important; font-size: 9pt; }
     .topbar, .sidebar, .toolbar, .mobile-cats, .pager, .to-top, .btn-add-quote, .modal-backdrop, .drawer-backdrop, .toast, .toc-bar-toggle, .cover-cta {
       display: none !important;
     }
     .cover-sheet { border: none !important; page-break-after: always; break-after: page; }
-    .cover-spread { grid-template-columns: 1fr 1fr; min-height: 170mm; }
-    .cover-left { padding: 10mm 6mm; }
-    .cover-right { padding: 10mm 8mm; }
+    .cover-spread { grid-template-columns: 1fr 1fr; min-height: 255mm; align-items: center; }
+    .cover-left { padding: 8mm 6mm; border-right: 1px solid #EFEFEF; }
+    .cover-right { padding: 8mm 8mm; }
     .toc-sheet { border: none !important; page-break-after: always; break-after: page; }
-    .toc-sheet.collapsed .toc-spread { display: grid !important; }
-    .toc-spread { grid-template-columns: 0.65fr 1.35fr; min-height: 165mm; }
-    .toc-index-grid { grid-template-columns: 1fr 1fr !important; gap: 2px 14px !important; }
-    .toc-row { padding: 4px 6px !important; }
+    .toc-sheet.collapsed .toc-spread { display: block !important; }
+    .toc-spread { display: block !important; min-height: auto; }
+    .toc-left {
+      border-right: none !important;
+      border-bottom: 1.5px solid #E5E7EB !important;
+      padding: 6mm 6mm 5mm !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 14px !important;
+    }
+    .toc-left-info { border-top: none !important; padding-top: 0 !important; min-width: 220px; }
+    .toc-right { padding: 6mm 6mm 4mm !important; }
+    .toc-splash { width: 120px !important; margin-top: 0 !important; }
+    .toc-index-grid {
+      grid-template-columns: 1fr 1fr !important;
+      gap: 3px 22px !important;
+      border-left: none !important;
+      padding-left: 0 !important;
+    }
+    .toc-row {
+      grid-template-columns: 28px 1fr auto !important;
+      padding: 5px 6px !important;
+      gap: 6px !important;
+    }
+    .toc-rname {
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      font-size: 9.5pt !important;
+      line-height: 1.25 !important;
+    }
     .container { padding: 0 !important; max-width: 100% !important; }
     .catalog-layout { display: block !important; }
-    .products-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 9px !important; }
+    .products-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 7px !important; }
     .cat-banner {
       border-left: 4px solid #F16A1C !important;
+      padding: 7px 12px !important;
+      margin-top: 10px !important;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
       break-after: avoid;
       page-break-after: avoid;
     }
-    .card { break-inside: avoid; page-break-inside: avoid; box-shadow: none !important; }
-    .card-img-wrap { aspect-ratio: 4 / 3; padding: 5px; }
+    .card { break-inside: avoid; page-break-inside: avoid; box-shadow: none !important; border-radius: 8px !important; }
+    .card-img-wrap { aspect-ratio: auto !important; height: 48mm !important; padding: 4px !important; }
+    .card-body { padding: 6px 8px 7px !important; gap: 3px !important; }
+    .card-title { font-size: 8.8pt !important; min-height: 2.6em !important; }
+    .card-specs { font-size: 7.4pt !important; -webkit-line-clamp: 1 !important; min-height: 1.3em !important; }
+    .card-footer { padding-top: 5px !important; }
+    .price-val { font-size: 11pt !important; }
     .badge-brand, .badge-stock, .cover-hotline-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    footer { padding: 10px 0 !important; margin-top: 10px !important; }
   }
 </style>
 </head>
