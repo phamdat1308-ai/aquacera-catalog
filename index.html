@@ -1118,6 +1118,57 @@
     .badge-brand, .badge-stock, .cover-hotline-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     footer { padding: 10px 0 !important; margin-top: 10px !important; }
   }
+
+/* === Image Zoom Lightbox === */
+#modalMainImg { position: relative; cursor: zoom-in; }
+.zoom-hint-btn {
+  position: absolute; right: 12px; bottom: 12px; z-index: 4;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35);
+  background: rgba(17,24,39,.72); color: #fff; font-size: 12px; font-weight: 600;
+  cursor: zoom-in; backdrop-filter: blur(6px); transition: background .15s, transform .15s;
+}
+.zoom-hint-btn:hover { background: rgba(234,88,12,.92); transform: scale(1.04); }
+.img-lightbox {
+  position: fixed; inset: 0; z-index: 99999;
+  display: none; flex-direction: column;
+  background: rgba(10,12,16,.94); backdrop-filter: blur(6px);
+  user-select: none; -webkit-user-select: none; touch-action: none;
+}
+.img-lightbox.open { display: flex; }
+.lb-topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 18px; color: #fff; font-size: 14px; font-weight: 600;
+  background: linear-gradient(180deg, rgba(0,0,0,.6), transparent); z-index: 2;
+}
+.lb-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55vw; opacity: .92; }
+.lb-controls { display: flex; align-items: center; gap: 8px; }
+.lb-btn {
+  min-width: 36px; height: 36px; padding: 0 10px;
+  border-radius: 10px; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.12); color: #fff; font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: background .15s;
+}
+.lb-btn:hover { background: rgba(255,255,255,.24); }
+.lb-btn.close { background: rgba(239,68,68,.85); border-color: transparent; font-size: 18px; }
+.lb-btn.close:hover { background: rgba(220,38,38,1); }
+.lb-pct { min-width: 52px; text-align: center; font-size: 13px; color: #e5e7eb; font-variant-numeric: tabular-nums; }
+.lb-stage {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; position: relative; cursor: grab;
+}
+.lb-stage.dragging { cursor: grabbing; }
+.lb-stage img {
+  max-width: 92vw; max-height: 82vh; object-fit: contain;
+  transform-origin: center center; transition: transform .12s ease-out;
+  will-change: transform; border-radius: 6px; box-shadow: 0 20px 60px rgba(0,0,0,.55);
+  pointer-events: none;
+}
+.lb-stage.dragging img { transition: none; }
+.lb-hint {
+  text-align: center; padding: 8px 12px 14px; color: rgba(255,255,255,.68); font-size: 12px;
+}
+
 </style>
 </head>
 <body>
@@ -1617,7 +1668,7 @@ const HOTLINE_RAW = "0932032930";
     const mainWrap = document.getElementById('modalMainImg');
     if (gallery.length > 0) {
       const src = gallery[state.modalImgIdx] || gallery[0];
-      mainWrap.innerHTML = '<img src="' + esc(src) + '" alt="' + esc(p.name) + '">';
+      mainWrap.innerHTML = '<img src="' + esc(src) + '" alt="' + esc(p.name) + '"><button type="button" class="zoom-hint-btn" title="Phóng to toàn màn hình">🔍 Phóng to</button>';
       if (p.thumb) {
         const mImg = mainWrap.querySelector('img');
         if (mImg) mImg.addEventListener('error', function onErr() { mImg.removeEventListener('error', onErr); mImg.src = p.thumb; });
@@ -1800,7 +1851,121 @@ const HOTLINE_RAW = "0932032930";
   renderTOC();
   updateQuoteBadge();
   applyAndRender();
+
+  // === Fullscreen Image Zoom Lightbox ===
+  const lb = { el: null, img: null, stage: null, pct: null, title: null, scale: 1, tx: 0, ty: 0, drag: false, sx: 0, sy: 0, pinchD: 0, pinchS: 1 };
+  function lbApply() {
+    if (!lb.img) return;
+    if (lb.scale <= 1.01) { lb.scale = 1; lb.tx = 0; lb.ty = 0; }
+    lb.img.style.transform = 'translate(' + lb.tx + 'px,' + lb.ty + 'px) scale(' + lb.scale + ')';
+    lb.pct.textContent = Math.round(lb.scale * 100) + '%';
+  }
+  function openLightbox(src, title) {
+    if (!src) return;
+    if (!lb.el) return;
+    lb.img.src = src; lb.img.alt = title || ''; lb.title.textContent = title || '';
+    lb.scale = 1; lb.tx = 0; lb.ty = 0; lbApply();
+    lb.el.classList.add('open'); lb.el.setAttribute('aria-hidden', 'false');
+  }
+  function closeLightbox() {
+    if (!lb.el) return;
+    lb.el.classList.remove('open'); lb.el.setAttribute('aria-hidden', 'true');
+  }
+  (function initLightbox() {
+    lb.el = document.getElementById('imgLightbox');
+    if (!lb.el) return;
+    lb.img = document.getElementById('lbImg');
+    lb.stage = document.getElementById('lbStage');
+    lb.pct = document.getElementById('lbPct');
+    lb.title = document.getElementById('lbTitle');
+    document.getElementById('lbClose').addEventListener('click', closeLightbox);
+    document.getElementById('lbZoomIn').addEventListener('click', () => { lb.scale = Math.min(4, +(lb.scale + 0.4).toFixed(2)); lbApply(); });
+    document.getElementById('lbZoomOut').addEventListener('click', () => { lb.scale = Math.max(1, +(lb.scale - 0.4).toFixed(2)); lbApply(); });
+    document.getElementById('lbReset').addEventListener('click', () => { lb.scale = 1; lb.tx = 0; lb.ty = 0; lbApply(); });
+    lb.stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      lb.scale = Math.min(4, Math.max(1, +(lb.scale + delta).toFixed(2)));
+      lbApply();
+    }, { passive: false });
+    lb.stage.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      lb.scale = lb.scale > 1.2 ? 1 : 2.2; lb.tx = 0; lb.ty = 0; lbApply();
+    });
+    lb.stage.addEventListener('click', (e) => {
+      if (e.target === lb.stage && !lb._moved && lb.scale === 1) closeLightbox();
+    });
+    lb.stage.addEventListener('mousedown', (e) => {
+      lb.drag = true; lb._moved = false; lb.sx = e.clientX - lb.tx; lb.sy = e.clientY - lb.ty;
+      lb.stage.classList.add('dragging');
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!lb.drag) return;
+      const nx = e.clientX - lb.sx, ny = e.clientY - lb.sy;
+      if (Math.abs(nx - lb.tx) > 3 || Math.abs(ny - lb.ty) > 3) lb._moved = true;
+      if (lb.scale > 1) { lb.tx = nx; lb.ty = ny; lbApply(); }
+    });
+    window.addEventListener('mouseup', () => { lb.drag = false; lb.stage.classList.remove('dragging'); });
+    // Mobile touch pinch-to-zoom & drag
+    lb.stage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        lb.pinchD = Math.hypot(dx, dy); lb.pinchS = lb.scale;
+      } else if (e.touches.length === 1) {
+        lb.drag = true; lb.sx = e.touches[0].clientX - lb.tx; lb.sy = e.touches[0].clientY - lb.ty;
+        lb.stage.classList.add('dragging');
+      }
+    }, { passive: true });
+    lb.stage.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && lb.pinchD > 0) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        lb.scale = Math.min(4, Math.max(1, +(lb.pinchS * Math.hypot(dx, dy) / lb.pinchD).toFixed(2)));
+        lbApply();
+      } else if (e.touches.length === 1 && lb.drag && lb.scale > 1) {
+        e.preventDefault();
+        lb.tx = e.touches[0].clientX - lb.sx; lb.ty = e.touches[0].clientY - lb.sy;
+        lbApply();
+      }
+    }, { passive: false });
+    lb.stage.addEventListener('touchend', () => { lb.drag = false; lb.pinchD = 0; lb.stage.classList.remove('dragging'); });
+    // Clicking main modal image opens fullscreen lightbox
+    const mm = document.getElementById('modalMainImg');
+    if (mm) mm.addEventListener('click', () => {
+      const im = mm.querySelector('img');
+      if (im && im.src) {
+        const p = state.filtered[state.modalIdx];
+        openLightbox(im.currentSrc || im.src, p ? (p.name + (p.code ? ' (' + p.code + ')' : '')) : '');
+      }
+    });
+    // Capture Escape before modal closes
+    window.addEventListener('keydown', (e) => {
+      if (!lb.el.classList.contains('open')) return;
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); closeLightbox(); }
+      else if (e.key === '+' || e.key === '=') { lb.scale = Math.min(4, +(lb.scale + 0.4).toFixed(2)); lbApply(); }
+      else if (e.key === '-') { lb.scale = Math.max(1, +(lb.scale - 0.4).toFixed(2)); lbApply(); }
+    }, true);
+  })();
+
 })();
 </script>
+
+<div class="img-lightbox" id="imgLightbox" aria-hidden="true">
+  <div class="lb-topbar">
+    <div class="lb-title" id="lbTitle"></div>
+    <div class="lb-controls">
+      <button class="lb-btn" id="lbZoomOut" title="Thu nhỏ (-)">−</button>
+      <span class="lb-pct" id="lbPct">100%</span>
+      <button class="lb-btn" id="lbZoomIn" title="Phóng to (+)">+</button>
+      <button class="lb-btn" id="lbReset" title="Đặt lại">1:1</button>
+      <button class="lb-btn close" id="lbClose" title="Đóng (Esc)">×</button>
+    </div>
+  </div>
+  <div class="lb-stage" id="lbStage"><img id="lbImg" src="" alt=""></div>
+  <div class="lb-hint">Lăn chuột hoặc bấm nút +/− để zoom (100%–400%) · Nhấn giữ kéo để di chuyển · Nhấn đúp để phóng to nhanh · Esc để đóng</div>
+</div>
+
 </body>
 </html>
